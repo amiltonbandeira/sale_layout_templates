@@ -1,141 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-        <!-- =====================================================================
-         PAPER FORMAT
-         margin_bottom reserva espaço real na página para o rodapé nativo
-         (div#footer) impresso pelo wkhtmltopdf. Sem esta margem o corpo do
-         documento pode sobrepor-se à zona onde o rodapé é impresso.
-         ===================================================================== -->
     <record id="paperformat_sale_layout_custom" model="report.paperformat">
-        <field name="name">Sale Layout Templates - AO2</field>
+        <field name="name">Sale Layout Templates - Sem Cabeçalho Automático</field>
         <field name="default" eval="False"/>
         <field name="format">A4</field>
-        <field name="page_height">0</field>
-        <field name="page_width">0</field>
         <field name="orientation">Portrait</field>
-        <field name="margin_top">15</field>
-        <field name="margin_bottom">22</field>
-        <field name="margin_left">15</field>
-        <field name="margin_right">15</field>
-        <field name="header_spacing">0</field>
+        <field name="margin_top">8</field>
+        <field name="margin_bottom">8</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
         <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
         <field name="dpi">90</field>
-        <field name="disable_shrinking" eval="True"/>
     </record>
 
-    <!-- =====================================================================
-         ACTIONS
-         ===================================================================== -->
     <record id="action_sale_layout_ft_nc_ao2" model="ir.actions.report">
-        <field name="name">Fatura Final (Angola)</field>
+        <field name="name">Fatura FT NC AO2</field>
         <field name="model">sale.order</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">sale_layout_templates.layout_ft_nc_ao2</field>
         <field name="report_file">sale_layout_templates.layout_ft_nc_ao2</field>
         <field name="print_report_name">'Fatura - %s' % object.name</field>
-        <field name="paperformat_id" ref="paperformat_sale_layout_custom"/>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
         <field name="binding_model_id" ref="sale.model_sale_order"/>
         <field name="binding_type">report</field>
     </record>
-
-    <record id="action_sale_layout_ft_nc_ao2_proforma" model="ir.actions.report">
-        <field name="name">Proforma Final (Angola)</field>
+    <record id="action_sale_layout_ft_nc_in" model="ir.actions.report">
+        <field name="name">Invoice FT NC INT</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_layout_templates.layout_ft_nc_in</field>
+        <field name="report_file">sale_layout_templates.layout_ft_nc_in</field>
+        <field name="print_report_name">'Fatura - %s' % object.name</field>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_sale_layout_proforma_ao" model="ir.actions.report">
+        <field name="name">Proforma FT NC AO</field>
         <field name="model">sale.order</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">sale_layout_templates.layout_ft_nc_ao2_pro_forma</field>
         <field name="report_file">sale_layout_templates.layout_ft_nc_ao2_pro_forma</field>
         <field name="print_report_name">'Proforma - %s' % object.name</field>
-        <field name="paperformat_id" ref="paperformat_sale_layout_custom"/>
-        <field name="groups_id" eval="[(4, ref('sale.group_proforma_sales'))]"/>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
         <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+        <field name="groups_id" eval="[(4, ref('sale.group_proforma_sales'))]"/>
+    </record>
+    <record id="action_sale_layout_proforma_in" model="ir.actions.report">
+        <field name="name">Proforma FT NC INT</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_layout_templates.layout_ft_nc_in_proforma</field>
+        <field name="report_file">sale_layout_templates.layout_ft_nc_in_proforma</field>
+        <field name="print_report_name">'Proforma - %s' % object.name</field>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+        <field name="groups_id" eval="[(4, ref('sale.group_proforma_sales'))]"/>
+    </record>
+
+    <record id="action_sale_layout_ft_ao2_invoice" model="ir.actions.report">
+        <field name="name">Fatura FT AO</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_layout_templates.layout_ft_ao2_invoice</field>
+        <field name="report_file">sale_layout_templates.layout_ft_ao2_invoice</field>
+        <field name="print_report_name">'Fatura - %s' % object.name</field>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="binding_model_id" ref="account.model_account_move"/>
         <field name="binding_type">report</field>
     </record>
 
-<!--    <record id="paperformat_sale_layout_custom" model="report.paperformat">-->
-<!--        <field name="name">Sale Layout Templates - Sem Cabeçalho Automático</field>-->
-<!--        <field name="default" eval="False"/>-->
-<!--        <field name="format">A4</field>-->
-<!--        <field name="orientation">Portrait</field>-->
-<!--        <field name="margin_top">8</field>-->
-<!--        <field name="margin_bottom">8</field>-->
-<!--        <field name="margin_left">7</field>-->
-<!--        <field name="margin_right">7</field>-->
-<!--        <field name="header_line" eval="False"/>-->
-<!--        <field name="header_spacing">0</field>-->
-<!--        <field name="dpi">90</field>-->
-<!--    </record>-->
-
-<!--    <record id="action_sale_layout_ft_nc_ao2" model="ir.actions.report">-->
-<!--        <field name="name">Fatura FT NC AO2</field>-->
-<!--        <field name="model">sale.order</field>-->
-<!--        <field name="report_type">qweb-pdf</field>-->
-<!--        <field name="report_name">sale_layout_templates.layout_ft_nc_ao2</field>-->
-<!--        <field name="report_file">sale_layout_templates.layout_ft_nc_ao2</field>-->
-<!--        <field name="print_report_name">'Fatura - %s' % object.name</field>-->
-<!--        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>-->
-<!--        <field name="binding_model_id" ref="sale.model_sale_order"/>-->
-<!--        <field name="binding_type">report</field>-->
-<!--    </record>-->
-<!--    <record id="action_sale_layout_ft_nc_in" model="ir.actions.report">-->
-<!--        <field name="name">Invoice FT NC INT</field>-->
-<!--        <field name="model">sale.order</field>-->
-<!--        <field name="report_type">qweb-pdf</field>-->
-<!--        <field name="report_name">sale_layout_templates.layout_ft_nc_in</field>-->
-<!--        <field name="report_file">sale_layout_templates.layout_ft_nc_in</field>-->
-<!--        <field name="print_report_name">'Fatura - %s' % object.name</field>-->
-<!--        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>-->
-<!--        <field name="binding_model_id" ref="sale.model_sale_order"/>-->
-<!--        <field name="binding_type">report</field>-->
-<!--    </record>-->
-<!--    <record id="action_sale_layout_proforma_ao" model="ir.actions.report">-->
-<!--        <field name="name">Proforma FT NC AO</field>-->
-<!--        <field name="model">sale.order</field>-->
-<!--        <field name="report_type">qweb-pdf</field>-->
-<!--        <field name="report_name">sale_layout_templates.layout_ft_nc_ao2_pro_forma</field>-->
-<!--        <field name="report_file">sale_layout_templates.layout_ft_nc_ao2_pro_forma</field>-->
-<!--        <field name="print_report_name">'Proforma - %s' % object.name</field>-->
-<!--        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>-->
-<!--        <field name="binding_model_id" ref="sale.model_sale_order"/>-->
-<!--        <field name="binding_type">report</field>-->
-<!--        <field name="groups_id" eval="[(4, ref('sale.group_proforma_sales'))]"/>-->
-<!--    </record>-->
-<!--    <record id="action_sale_layout_proforma_in" model="ir.actions.report">-->
-<!--        <field name="name">Proforma FT NC INT</field>-->
-<!--        <field name="model">sale.order</field>-->
-<!--        <field name="report_type">qweb-pdf</field>-->
-<!--        <field name="report_name">sale_layout_templates.layout_ft_nc_in_proforma</field>-->
-<!--        <field name="report_file">sale_layout_templates.layout_ft_nc_in_proforma</field>-->
-<!--        <field name="print_report_name">'Proforma - %s' % object.name</field>-->
-<!--        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>-->
-<!--        <field name="binding_model_id" ref="sale.model_sale_order"/>-->
-<!--        <field name="binding_type">report</field>-->
-<!--        <field name="groups_id" eval="[(4, ref('sale.group_proforma_sales'))]"/>-->
-<!--    </record>-->
-
-<!--    <record id="action_sale_layout_ft_ao2_invoice" model="ir.actions.report">-->
-<!--        <field name="name">Fatura FT AO</field>-->
-<!--        <field name="model">account.move</field>-->
-<!--        <field name="report_type">qweb-pdf</field>-->
-<!--        <field name="report_name">sale_layout_templates.layout_ft_ao2_invoice</field>-->
-<!--        <field name="report_file">sale_layout_templates.layout_ft_ao2_invoice</field>-->
-<!--        <field name="print_report_name">'Fatura - %s' % object.name</field>-->
-<!--        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>-->
-<!--        <field name="binding_model_id" ref="account.model_account_move"/>-->
-<!--        <field name="binding_type">report</field>-->
-<!--    </record>-->
-
-<!--    <record id="action_sale_layout_ft_in_invoice" model="ir.actions.report">-->
-<!--        <field name="name">Invoice FT INT</field>-->
-<!--        <field name="model">account.move</field>-->
-<!--        <field name="report_type">qweb-pdf</field>-->
-<!--        <field name="report_name">sale_layout_templates.layout_ft_in_invoice</field>-->
-<!--        <field name="report_file">sale_layout_templates.layout_ft_in_invoice</field>-->
-<!--        <field name="print_report_name">'Invoice - %s' % object.name</field>-->
-<!--        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>-->
-<!--        <field name="binding_model_id" ref="account.model_account_move"/>-->
-<!--        <field name="binding_type">report</field>-->
-<!--    </record>-->
+    <record id="action_sale_layout_ft_in_invoice" model="ir.actions.report">
+        <field name="name">Invoice FT INT</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_layout_templates.layout_ft_in_invoice</field>
+        <field name="report_file">sale_layout_templates.layout_ft_in_invoice</field>
+        <field name="print_report_name">'Invoice - %s' % object.name</field>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_type">report</field>
+    </record>
 
 
 
