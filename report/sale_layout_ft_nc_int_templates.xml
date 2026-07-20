@@ -6,242 +6,281 @@
 
         <t t-set="is_proforma" t-value="env.context.get('proforma', False) or is_pro_forma"/>
 
-        <div class="intl" style="width:100%;font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#000;line-height:1.3;">
+        <t t-set="all_lines" t-value="doc._get_order_lines_to_report()"/>
+        <t t-set="lines" t-value="[l for l in all_lines if not l.display_type and l.product_type != 'combo']"/>
+        <t t-set="rows_per_page" t-value="30"/>
+        <t t-set="total_lines" t-value="len(lines)"/>
+        <t t-set="num_pages" t-value="max(1, (total_lines + rows_per_page - 1) // rows_per_page)"/>
 
-            <!-- CABEÇALHO -->
-            <table style="width:100%;border-collapse:collapse;margin-bottom:5px;">
-                <tr>
-                    <td style="width:120px;padding:0 15px 10px 0;vertical-align:middle;">
-                        <table style="border-collapse:collapse;">
+        <t t-set="tax_summary" t-value="{}"/>
+        <t t-foreach="lines" t-as="l">
+            <t t-set="_tax_key" t-value="', '.join(sorted(l.tax_id.mapped('name'))) if l.tax_id else 'exempt'"/>
+            <t t-set="_tax_name" t-value="_tax_key if l.tax_id else 'Exempt'"/>
+            <t t-set="_dummy1" t-value="tax_summary.setdefault(_tax_key, {'name': _tax_name, 'base': 0.0, 'amount': 0.0})"/>
+            <t t-set="_dummy2" t-value="tax_summary[_tax_key].update({
+                'base': tax_summary[_tax_key]['base'] + l.price_subtotal,
+                'amount': tax_summary[_tax_key]['amount'] + (l.price_total - l.price_subtotal),
+            })"/>
+        </t>
+
+        <t t-foreach="range(num_pages)" t-as="page_idx">
+
+            <t t-set="page_start" t-value="page_idx * rows_per_page"/>
+            <t t-set="page_lines" t-value="lines[page_start:page_start + rows_per_page]"/>
+            <t t-set="is_last_page" t-value="page_idx == num_pages - 1"/>
+
+            <div t-attf-style="position:relative;height:358mm;overflow:hidden;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#000;line-height:1.3;#{'' if is_last_page else 'page-break-after:always;'}">
+
+                <div class="intl">
+
+                    <t t-if="page_idx == 0">
+                    <table style="width:100%;border-collapse:collapse;margin-bottom:5px;">
+                        <tr>
+                            <td style="width:120px;padding:0 15px 10px 0;vertical-align:middle;">
+                                <table style="border-collapse:collapse;">
+                                    <tr>
+                                        <td style="width:110px;height:65px;text-align:center;vertical-align:middle;">
+                                            <img t-att-src="image_data_uri(doc.company_id.logo)" alt="" style="max-width:100px;max-height:60px;"/>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                            <td style="padding:0 0 10px 0;vertical-align:middle;font-size:12px;line-height:1.4;">
+                                <div style="font-size:13px;margin-bottom:2px;"><t t-out="doc.company_id.name"/></div>
+                                <t t-if="doc.company_id.partner_id.street">
+                                    <div><t t-out="doc.company_id.partner_id.street"/></div>
+                                </t>
+                                <t t-if="doc.company_id.partner_id.city or doc.company_id.partner_id.country_id">
+                                    <div>
+                                        <t t-out="doc.company_id.partner_id.city or ''"/>
+                                        <t t-if="doc.company_id.partner_id.country_id">, <t t-out="doc.company_id.partner_id.country_id.name"/></t>
+                                    </div>
+                                </t>
+                                <t t-if="doc.company_id.email">
+                                    <div><t t-out="doc.company_id.email"/></div>
+                                </t>
+                                <div>VAT: <t t-out="doc.company_id.vat or '---'"/></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div style="font-size:8pt;margin:5px 0;">Original</div>
+
+                    <table style="width:100%;border-collapse:collapse;margin-bottom:2px;">
+                        <tr>
+                            <td style="width:55%;vertical-align:bottom;padding-bottom:3px;">
+                                <div style="font-size:14pt;font-weight:bold;line-height:1.0;">
+                                    <t t-if="is_proforma">Pro-Forma Invoice PF </t>
+                                    <t t-elif="doc.state in ('draft', 'sent')">Pro-Forma Invoice PF </t>
+                                    <t t-else="">Invoice INV </t>
+                                    <t t-out="doc.name"/>
+                                </div>
+                            </td>
+                            <td style="width:40%;vertical-align:bottom;font-size:8.5pt;padding-bottom:3px;text-align:right">
+                                <t t-set="addr" t-value="doc.partner_invoice_id or doc.partner_id"/>
+                                <div><t t-out="doc.partner_id.name"/></div>
+                                <t t-if="addr.street"><div><t t-out="addr.street"/></div></t>
+                                <t t-if="addr.city">
+                                    <div>
+                                        <t t-out="addr.city"/>
+                                        <t t-if="addr.state_id"> (<t t-out="addr.state_id.name"/>)</t>
+                                    </div>
+                                </t>
+                                <t t-if="addr.country_id"><div><t t-out="addr.country_id.name"/></div></t>
+                                <div>VAT: <t t-out="doc.partner_id.vat or '---'"/></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table style="width:100%;border-collapse:collapse;border-top:1px solid #000;border-bottom:1px solid #000;margin-bottom:10px;">
+                        <tr>
+                            <td style="width:15%;padding:4px 3px;vertical-align:top;">
+                                <div style="font-size:7pt;font-weight:bold;">Date:</div>
+                                <div style="font-size:8pt;margin-top:1px;"><t t-out="doc.date_order and doc.date_order.strftime('%Y-%m-%d') or ''"/></div>
+                            </td>
+                            <td style="width:15%;padding:4px 3px;vertical-align:top;">
+                                <div style="font-size:7pt;font-weight:bold;">Due Date:</div>
+                                <div style="font-size:8pt;margin-top:1px;"><t t-out="doc.validity_date and doc.validity_date.strftime('%Y-%m-%d') or '---'"/></div>
+                            </td>
+                            <td style="width:22%;padding:4px 3px;vertical-align:top;">
+                                <div style="font-size:7pt;font-weight:bold;">Customer Reference:</div>
+                                <div style="font-size:8pt;margin-top:1px;"><t t-out="doc.client_order_ref or '---'"/></div>
+                            </td>
+                            <td style="width:15%;padding:4px 3px;vertical-align:top;">
+                                <div style="font-size:7pt;font-weight:bold;">Currency:</div>
+                                <div style="font-size:8pt;margin-top:1px;"><t t-out="doc.currency_id.name"/></div>
+                            </td>
+                            <td style="width:18%;padding:4px 3px;vertical-align:top;">
+                                <div style="font-size:7pt;font-weight:bold;">Payment Terms:</div>
+                                <div style="font-size:8pt;margin-top:1px;"><t t-out="doc.payment_term_id.name or '30 days'"/></div>
+                            </td>
+                            <td style="width:15%;padding:4px 3px;vertical-align:top;">
+                                <div style="font-size:7pt;font-weight:bold;">Financial Discount:</div>
+                                <div style="font-size:8pt;margin-top:1px;">0.00</div>
+                            </td>
+                        </tr>
+                    </table>
+                    </t>
+
+                    <table style="border-collapse:collapse;width:100%;table-layout:fixed;">
+                        <colgroup>
+                            <col style="width:12%;"/>
+                            <col style="width:33%;"/>
+                            <col style="width:10%;"/>
+                            <col style="width:7%;"/>
+                            <col style="width:5%;"/>
+                            <col style="width:9%;"/>
+                            <col style="width:5%;"/>
+                            <col style="width:5%;"/>
+                            <col style="width:9%;"/>
+                        </colgroup>
+                        <t t-if="page_idx == 0">
+                        <thead>
                             <tr>
-                                <td style="width:110px;height:65px;text-align:center;vertical-align:middle;">
-                                    <img t-att-src="image_data_uri(doc.company_id.logo)" alt="" style="max-width:100px;max-height:60px;"/>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:left;font-size:8pt;">Reference</th>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:left;font-size:8pt;">Description</th>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:left;font-size:8pt;">Batch Nr. / SN</th>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:left;font-size:8pt;">Expiration</th>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Qty.</th>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Unit Price</th>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Discount</th>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Tax</th>
+                                <th style="border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Total Price</th>
+                            </tr>
+                        </thead>
+                        </t>
+                        <tbody>
+                            <t t-foreach="page_lines" t-as="line">
+                                <tr>
+                                    <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;"><t t-out="line.product_id.default_code or ''"/></td>
+                                    <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;">
+                                        <t t-out="line.product_id.product_tmpl_id.name or line.product_id.name or line.name or ''"/>
+                                    </td>
+                                    <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"></td>
+                                    <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"></td>
+                                    <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'%g' % line.product_uom_qty"/></td>
+                                    <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'{:,.2f}'.format(line.price_unit)"/></td>
+                                    <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'%.2f' % line.discount"/></td>
+                                    <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'{:,.2f}'.format(line.price_tax)"/></td>
+                                    <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'{:,.2f}'.format(line.price_subtotal)"/></td>
+                                </tr>
+                            </t>
+                            <t t-foreach="range(rows_per_page - len(page_lines))" t-as="r">
+                                <tr><td colspan="9" style="height:4.5mm;border-bottom:1px solid #f0f0f0;padding:4px 3px;font-size:8pt;"></td></tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                </div>
+
+                <t t-if="is_last_page">
+                    <div style="position:absolute;bottom:0;left:0;width:100%;">
+
+                        <div style="font-weight:bold;font-size:8pt;margin:8px 0 4px 0;">Logistic Information:</div>
+                        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
+                            <tr>
+                                <td style="width:55%;font-size:7.5pt;vertical-align:top;">
+                                    <div><span style="font-weight:bold;">Shipping Method:</span> ___________________</div>
+                                    <div style="margin-top:2px;"><span style="font-weight:bold;">Destination:</span> ___________________</div>
+                                </td>
+                                <td style="width:45%;font-size:7.5pt;vertical-align:top;">
+                                    <div><span style="font-weight:bold;">Origin:</span> ___________________</div>
+                                    <div style="margin-top:2px;"><span style="font-weight:bold;">Incoterm:</span> ___________________</div>
                                 </td>
                             </tr>
                         </table>
-                    </td>
-                    <td style="padding:0 0 10px 0;vertical-align:middle;font-size:12px;line-height:1.4;">
-                        <div style="font-weight:bold;font-size:13px;margin-bottom:2px;"><t t-out="doc.company_id.name"/></div>
-                        <t t-if="doc.company_id.partner_id.street">
-                            <div><t t-out="doc.company_id.partner_id.street"/></div>
-                        </t>
-                        <t t-if="doc.company_id.partner_id.city or doc.company_id.partner_id.country_id">
-                            <div>
-                                <t t-out="doc.company_id.partner_id.city or ''"/>
-                                <t t-if="doc.company_id.partner_id.country_id">, <t t-out="doc.company_id.partner_id.country_id.name"/></t>
-                            </div>
-                        </t>
-                        <t t-if="doc.company_id.email">
-                            <div><t t-out="doc.company_id.email"/></div>
-                        </t>
-                        <div style="font-weight:bold;">VAT: <t t-out="doc.company_id.vat or '---'"/></div>
-                    </td>
-                </tr>
-            </table>
 
-            <div style="font-size:8pt;margin:5px 0;">Original</div>
-
-            <!-- TÍTULO + CLIENTE -->
-            <table style="width:100%;border-collapse:collapse;margin-bottom:2px;">
-                <tr>
-                    <td style="width:55%;vertical-align:bottom;padding-bottom:3px;">
-                        <div style="font-size:14pt;font-weight:bold;line-height:1.0;">
-                            <t t-if="is_proforma">Pro-Forma Invoice PF </t>
-                            <t t-elif="doc.state in ('draft', 'sent')">Pro-Forma Invoice PF </t>
-                            <t t-else="">Invoice INV </t>
-                            <t t-out="doc.name"/>
-                        </div>
-                    </td>
-                    <td style="width:40%;vertical-align:bottom;font-size:8.5pt;padding-bottom:3px;">
-                        <t t-set="addr" t-value="doc.partner_invoice_id or doc.partner_id"/>
-                        <div style="font-weight:bold;"><t t-out="doc.partner_id.name"/></div>
-                        <t t-if="addr.street"><div><t t-out="addr.street"/></div></t>
-                        <t t-if="addr.city">
-                            <div>
-                                <t t-out="addr.city"/>
-                                <t t-if="addr.state_id"> (<t t-out="addr.state_id.name"/>)</t>
-                            </div>
-                        </t>
-                        <t t-if="addr.country_id"><div><t t-out="addr.country_id.name"/></div></t>
-                        <div style="font-weight:bold;">VAT: <t t-out="doc.partner_id.vat or '---'"/></div>
-                    </td>
-                </tr>
-            </table>
-
-            <!-- META -->
-            <table style="width:100%;border-collapse:collapse;border-top:1px solid #000;border-bottom:1px solid #000;margin-bottom:10px;">
-                <tr>
-                    <td style="width:15%;padding:4px 3px;vertical-align:top;">
-                        <div style="font-size:7pt;font-weight:bold;">Date:</div>
-                        <div style="font-size:8pt;font-weight:bold;margin-top:1px;"><t t-out="doc.date_order and doc.date_order.strftime('%Y-%m-%d') or ''"/></div>
-                    </td>
-                    <td style="width:15%;padding:4px 3px;vertical-align:top;">
-                        <div style="font-size:7pt;font-weight:bold;">Due Date:</div>
-                        <div style="font-size:8pt;font-weight:bold;margin-top:1px;"><t t-out="doc.validity_date and doc.validity_date.strftime('%Y-%m-%d') or '---'"/></div>
-                    </td>
-                    <td style="width:22%;padding:4px 3px;vertical-align:top;">
-                        <div style="font-size:7pt;font-weight:bold;">Customer Reference:</div>
-                        <div style="font-size:8pt;font-weight:bold;margin-top:1px;"><t t-out="doc.client_order_ref or '---'"/></div>
-                    </td>
-                    <td style="width:15%;padding:4px 3px;vertical-align:top;">
-                        <div style="font-size:7pt;font-weight:bold;">Currency:</div>
-                        <div style="font-size:8pt;font-weight:bold;margin-top:1px;"><t t-out="doc.currency_id.name"/></div>
-                    </td>
-                    <td style="width:18%;padding:4px 3px;vertical-align:top;">
-                        <div style="font-size:7pt;font-weight:bold;">Payment Terms:</div>
-                        <div style="font-size:8pt;font-weight:bold;margin-top:1px;"><t t-out="doc.payment_term_id.name or '30 days'"/></div>
-                    </td>
-                    <td style="width:15%;padding:4px 3px;vertical-align:top;">
-                        <div style="font-size:7pt;font-weight:bold;">Financial Discount:</div>
-                        <div style="font-size:8pt;font-weight:bold;margin-top:1px;">0.00</div>
-                    </td>
-                </tr>
-            </table>
-
-            <!-- TABELA ITENS -->
-            <t t-set="lines" t-value="doc._get_order_lines_to_report()"/>
-            <t t-set="tax_summary" t-value="{}"/>
-            <t t-foreach="lines" t-as="l">
-                <t t-if="not l.display_type and l.product_type != 'combo'">
-                    <t t-set="_tax_key" t-value="', '.join(sorted(l.tax_id.mapped('name'))) if l.tax_id else 'exempt'"/>
-                    <t t-set="_tax_name" t-value="_tax_key if l.tax_id else 'Exempt'"/>
-                    <t t-set="_dummy1" t-value="tax_summary.setdefault(_tax_key, {'name': _tax_name, 'base': 0.0, 'amount': 0.0})"/>
-                    <t t-set="_dummy2" t-value="tax_summary[_tax_key].update({
-                        'base': tax_summary[_tax_key]['base'] + l.price_subtotal,
-                        'amount': tax_summary[_tax_key]['amount'] + (l.price_total - l.price_subtotal),
-                    })"/>
-                </t>
-            </t>
-
-            <table style="border-collapse:collapse;width:100%;">
-                <thead>
-                    <tr>
-                        <th style="width:12%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:left;font-size:8pt;">Reference</th>
-                        <th style="width:33%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:left;font-size:8pt;">Description</th>
-                        <th style="width:10%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:left;font-size:8pt;">Batch Nr. / SN</th>
-                        <th style="width:7%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:left;font-size:8pt;">Expiration</th>
-                        <th style="width:5%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Qty.</th>
-                        <th style="width:9%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Unit Price</th>
-                        <th style="width:5%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Discount</th>
-                        <th style="width:5%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Tax</th>
-                        <th style="width:9%;border-top:1px solid #000;border-bottom:2px solid #000;padding:4px 3px;font-weight:bold;text-align:right;font-size:8pt;">Total Price</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <t t-foreach="lines" t-as="line">
-                        <tr t-if="not line.display_type and line.product_type != 'combo'">
-                            <td style="font-weight:bold;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="line.product_id.default_code or ''"/></td>
-                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="line.name or ''"/></td>
-                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"></td>
-                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"></td>
-                            <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'%g' % line.product_uom_qty"/></td>
-                            <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'{:,.2f}'.format(line.price_unit)"/></td>
-                            <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'%.2f' % line.discount"/></td>
-                            <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'{:,.2f}'.format(line.price_tax)"/></td>
-                            <td style="text-align:right;font-weight:bold;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'{:,.2f}'.format(line.price_subtotal)"/></td>
-                        </tr>
-                        <tr t-elif="line.display_type == 'line_section'">
-                            <td colspan="9" style="background-color:#f5f5f5;font-weight:bold;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="line.name"/></td>
-                        </tr>
-                        <tr t-elif="line.display_type == 'line_note'">
-                            <td colspan="9" style="font-style:italic;color:#555;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="line.name"/></td>
-                        </tr>
-                    </t>
-                    <t t-set="filled" t-value="len([l for l in lines if not l.display_type])"/>
-                    <t t-foreach="range(max(0, 10 - filled))" t-as="r">
-                        <tr><td colspan="9" style="height:4.5mm;border-bottom:1px solid #f0f0f0;padding:4px 3px;font-size:8pt;"></td></tr>
-                    </t>
-                </tbody>
-            </table>
-
-            <!-- LOGISTIC INFORMATION -->
-            <div style="font-weight:bold;font-size:8pt;margin:8px 0 4px 0;">Logistic Information:</div>
-            <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
-                <tr>
-                    <td style="width:55%;font-size:7.5pt;vertical-align:top;">
-                        <div><span style="font-weight:bold;">Shipping Method:</span> ___________________</div>
-                        <div style="margin-top:2px;"><span style="font-weight:bold;">Destination:</span> ___________________</div>
-                    </td>
-                    <td style="width:45%;font-size:7.5pt;vertical-align:top;">
-                        <div><span style="font-weight:bold;">Origin:</span> ___________________</div>
-                        <div style="margin-top:2px;"><span style="font-weight:bold;">Incoterm:</span> ___________________</div>
-                    </td>
-                </tr>
-            </table>
-
-            <!-- BANCOS + TOTAIS -->
-            <table style="width:100%;border-collapse:collapse;margin-top:15px;">
-                <tr>
-                    <td style="width:58%;vertical-align:top;padding-right:10px;">
-                        <div style="font-weight:bold;font-size:8pt;margin-bottom:4px;">Bank Information:</div>
-                        <table style="width:100%;border-collapse:collapse;">
+                        <table style="width:100%;border-collapse:collapse;margin-top:10px;">
                             <tr>
-                                <t t-set="company_banks" t-value="doc.company_id.partner_id.bank_ids[:3]"/>
-                                <t t-if="company_banks">
-                                    <t t-foreach="company_banks" t-as="bk">
-                                        <td style="width:33%;border:1px solid #000;padding:4px;font-size:6.5pt;vertical-align:top;">
-                                            <div style="font-weight:bold;font-size:7pt;border-bottom:1px solid #ccc;padding-bottom:2px;margin-bottom:2px;text-transform:uppercase;"><t t-out="bk.bank_id.name or ('Bank ' + str(bk_index + 1))"/></div>
-                                            <div>IBAN (<t t-out="bk.currency_id.name if bk.currency_id else doc.currency_id.name"/>):</div>
-                                            <div style="font-weight:bold;"><t t-out="bk.acc_number"/></div>
-                                        </td>
-                                    </t>
-                                </t>
-                                <t t-else="">
-                                    <td style="width:33%;border:1px solid #000;padding:4px;font-size:6.5pt;vertical-align:top;">
-                                        <div style="font-weight:bold;font-size:7pt;border-bottom:1px solid #ccc;padding-bottom:2px;margin-bottom:2px;text-transform:uppercase;">Bank 1</div>
-                                        <div>IBAN (USD):</div>
-                                        <div style="font-weight:bold;">XXXX XXXX XXXX XXXX XXXX</div>
-                                    </td>
-                                </t>
+                                <td style="width:58%;vertical-align:bottom;padding-right:10px;">
+                                    <div style="font-weight:bold;font-size:8pt;margin-bottom:4px;">Bank Information:</div>
+                                    <table style="width:100%;border-collapse:collapse;">
+                                        <tr>
+                                            <t t-set="company_banks" t-value="doc.company_id.partner_id.bank_ids[:3]"/>
+                                            <t t-foreach="company_banks" t-as="bk">
+                                                <td style="width:33%;border:1px solid #000;padding:4px;font-size:6.5pt;vertical-align:top;">
+                                                    <div style="font-weight:bold;font-size:7pt;border-bottom:1px solid #ccc;padding-bottom:2px;margin-bottom:2px;text-transform:uppercase;"><t t-out="bk.bank_id.name or ('Bank ' + str(bk_index + 1))"/></div>
+                                                    <div>IBAN (<t t-out="bk.currency_id.name if bk.currency_id else doc.currency_id.name"/>):</div>
+                                                    <div style="font-weight:bold;"><t t-out="bk.acc_number"/></div>
+                                                </td>
+                                            </t>
+                                        </tr>
+                                    </table>
+                                </td>
+
+                                <td style="width:38%;vertical-align:bottom;">
+                                    <table style="width:100%;border-collapse:collapse;border-top:2px solid #000;">
+                                        <tbody>
+                                            <tr>
+                                                <td style="padding:3px 2px;font-size:8pt;">Subtotal Value</td>
+                                                <td style="padding:3px 2px;font-size:8pt;text-align:right;"><t t-out="'{:,.2f}'.format(doc.amount_untaxed)"/></td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:3px 2px;font-size:8pt;">Product Line Discount</td>
+                                                <td style="padding:3px 2px;font-size:8pt;text-align:right;">0.00</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:3px 2px;font-size:8pt;">Financial Discount</td>
+                                                <td style="padding:3px 2px;font-size:8pt;text-align:right;">0.00</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:3px 2px;font-size:8pt;">Taxes</td>
+                                                <td style="padding:3px 2px;font-size:8pt;text-align:right;"><t t-out="'{:,.2f}'.format(doc.amount_tax)"/></td>
+                                            </tr>
+                                            <tr>
+                                                <td style="border-top:2px solid #000;padding:3px 2px;font-size:8.5pt;font-weight:bold;">Total Value (<t t-out="doc.currency_id.name"/>)</td>
+                                                <td style="border-top:2px solid #000;padding:3px 2px;font-size:8.5pt;text-align:right;font-weight:bold;"><t t-out="'{:,.2f}'.format(doc.amount_total)"/></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <div style="font-size:7.5pt;margin-top:7px;text-align:left;">
+                                        <span style="font-weight:bold;">Client Nr:</span> <t t-out="doc.partner_id.ref or str(doc.partner_id.id)"/>
+                                    </div>
+                                </td>
                             </tr>
                         </table>
-                    </td>
 
-                    <td style="width:38%;vertical-align:top;">
-                        <table style="width:100%;border-collapse:collapse;border-top:2px solid #000;">
-                            <tbody>
-                                <tr>
-                                    <td style="padding:3px 2px;font-size:8pt;">Subtotal Value</td>
-                                    <td style="padding:3px 2px;font-size:8pt;text-align:right;"><t t-out="'{:,.2f}'.format(doc.amount_untaxed)"/></td>
-                                </tr>
-                                <tr>
-                                    <td style="padding:3px 2px;font-size:8pt;">Product Line Discount</td>
-                                    <td style="padding:3px 2px;font-size:8pt;text-align:right;">0.00</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding:3px 2px;font-size:8pt;">Financial Discount</td>
-                                    <td style="padding:3px 2px;font-size:8pt;text-align:right;">0.00</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding:3px 2px;font-size:8pt;">Taxes</td>
-                                    <td style="padding:3px 2px;font-size:8pt;text-align:right;"><t t-out="'{:,.2f}'.format(doc.amount_tax)"/></td>
-                                </tr>
-                                <tr>
-                                    <td style="border-top:2px solid #000;padding:3px 2px;font-size:8.5pt;font-weight:bold;">Total Value (<t t-out="doc.currency_id.name"/>)</td>
-                                    <td style="border-top:2px solid #000;padding:3px 2px;font-size:8.5pt;text-align:right;font-weight:bold;"><t t-out="'{:,.2f}'.format(doc.amount_total)"/></td>
-                                </tr>
-                            </tbody>
+                        <table style="width:100%;border-collapse:collapse;border-top:1px solid #f0f0f0;margin-top:15px;padding-top:4px;">
+                            <tr>
+                                <td style="font-size:7pt;color:#444;">&#160;</td>
+                                <td style="font-size:7pt;color:#444;text-align:right;">Page <t t-out="page_idx + 1"/> of <t t-out="num_pages"/></td>
+                            </tr>
                         </table>
-                        <div style="font-size:7.5pt;margin-top:7px;text-align:left;">
-                            <span style="font-weight:bold;">Client Nr:</span> <t t-out="doc.partner_id.ref or str(doc.partner_id.id)"/>
-                        </div>
-                    </td>
-                </tr>
-            </table>
 
-            <!-- ASSINATURA -->
-            <table style="width:58%;border-collapse:collapse;margin-top:10px;margin-bottom:5px;">
-                <tr>
-                    <td style="border:1px solid #000;min-height:36px;padding:3px;text-align:center;font-size:7.5pt;color:#555;vertical-align:bottom;">
-                        <t t-if="doc.signature">
-                            <img t-att-src="image_data_uri(doc.signature)" style="max-height:28px;max-width:140px;"/>
-                        </t>
-                        <t t-else="">COMPANY STAMP / SIGNATURE</t>
-                    </td>
-                </tr>
-            </table>
+                    </div>
+                </t>
+                <t t-else="">
+                    <div style="position:absolute;bottom:0;left:0;width:100%;">
+                        <t t-set="page_subtotal" t-value="sum(line.price_subtotal for line in page_lines)"/>
+                        <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+                            <tr>
+                                <td style="width:60%;"></td>
+                                <td style="width:40%;">
+                                    <table style="border-collapse:collapse;width:100%;border-top:1px solid #000;border-bottom:1px solid #000;">
+                                        <tr>
+                                            <td style="padding:4px 2px;font-size:8pt;font-weight:bold;">Carried Forward (<t t-out="doc.currency_id.name"/>)</td>
+                                            <td style="padding:4px 2px;font-size:8pt;text-align:right;font-weight:bold;">
+                                                <t t-out="'{:,.2f}'.format(page_subtotal)"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
 
-        </div>
+                        <table style="width:100%;border-collapse:collapse;border-top:1px solid #f0f0f0;margin-top:15px;padding-top:4px;">
+                            <tr>
+                                <td style="font-size:7pt;color:#444;">&#160;</td>
+                                <td style="font-size:7pt;text-align:right;">Page <t t-out="page_idx + 1"/> of <t t-out="num_pages"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+
+            </div>
+
+        </t>
+
     </t>
 </template>
 
