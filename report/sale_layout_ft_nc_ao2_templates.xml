@@ -164,7 +164,9 @@
                             <t t-foreach="page_lines" t-as="line">
                                 <tr>
                                     <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;"><t t-out="line.product_id.default_code or ''"/></td>
-                                    <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;"><t t-out="line.product_id.name or line.name or ''"/></td>
+                                    <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;">
+                                        <t t-out="line.product_id.product_tmpl_id.name or line.product_id.name or line.name or ''"/>
+                                    </td>
                                     <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"></td>
                                     <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"></td>
                                     <td style="text-align:right;border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"><t t-out="'%g' % line.product_uom_qty"/></td>
@@ -191,7 +193,7 @@
 
                         <table style="width:100%;border-collapse:collapse;">
                             <tr>
-                                <td style="width:58%;vertical-align:top;padding-right:10px;">
+                                <td style="width:58%;vertical-align:bottom;padding-right:10px;">
                                     <div style="font-weight:bold;font-size:8.5pt;border-top:1px solid #000;padding-top:3px;margin-bottom:2px;">Quadro Resumo Impostos</div>
                                     <div style="font-size:7.5pt;margin-bottom:4px;color:#555;">Regime Geral</div>
                                     <table style="border-collapse:collapse;width:100%;margin-bottom:10px;">
@@ -237,7 +239,7 @@
                                     </table>
                                 </td>
 
-                                <td style="width:38%;vertical-align:top;">
+                                <td style="width:38%;vertical-align:bottom;">
                                     <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
                                         <tr>
                                             <td style="width:65%;vertical-align:middle;text-align:right;padding-right:8px;">
@@ -306,9 +308,27 @@
                 </t>
                 <t t-else="">
                     <div style="position:absolute;bottom:0;left:0;width:100%;">
-                        <table style="width:100%;border-collapse:collapse;border-top:1px solid #f0f0f0;margin-top:40px;padding-top:4px;">
+                        <t t-set="page_subtotal" t-value="sum(line.price_subtotal for line in page_lines)"/>
+                        <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
                             <tr>
-                                <td style="font-size:7pt;text-align:right;">Página <t t-out="page_idx + 1"/> de <t t-out="num_pages"/></td>
+                                <td style="width:60%;"></td>
+                                <td style="width:40%;">
+                                    <table style="border-collapse:collapse;width:100%;border-top:1px solid #000;border-bottom:1px solid #000;">
+                                        <tr>
+                                            <td style="padding:4px 2px;font-size:8pt;font-weight:bold;">Valor Transportado (<t t-out="doc.currency_id.name"/>)</td>
+                                            <td style="padding:4px 2px;font-size:8pt;text-align:right;font-weight:bold;">
+                                                <t t-out="'{:,.2f}'.format(page_subtotal).replace(',','X').replace('.',',').replace('X','.')"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <table style="width:100%;border-collapse:collapse;border-top:1px solid #f0f0f0;margin-top:20px;padding-top:4px;">
+                            <tr>
+                                <td style="font-size:7pt;color:#444;">Processado por programa validado nº. XXXXXXXXXXXXXX</td>
+                                <td style="font-size:7pt;color:#444;text-align:right;">Página <t t-out="page_idx + 1"/> de <t t-out="num_pages"/></td>
                             </tr>
                         </table>
                     </div>
