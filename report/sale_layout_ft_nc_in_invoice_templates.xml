@@ -6,7 +6,7 @@
 
         <t t-set="lines" t-value="doc.invoice_line_ids.filtered(lambda l: l.display_type in ('product', 'line_section', 'line_note'))"/>
         <t t-set="product_lines" t-value="lines.filtered(lambda l: l.display_type == 'product')"/>
-        <t t-set="rows_per_page" t-value="30"/>
+        <t t-set="rows_per_page" t-value="26"/>
         <t t-set="total_lines" t-value="len(lines)"/>
         <t t-set="num_pages" t-value="max(1, (total_lines + rows_per_page - 1) // rows_per_page)"/>
 
