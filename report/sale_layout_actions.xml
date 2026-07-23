@@ -1,13 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <record id="paperformat_sale_layout_custom" model="report.paperformat">
-        <field name="name">Sale Layout Templates - Sem Cabeçalho Automático</field>
+    <record id="paperformat_sale_layout_ao" model="report.paperformat">
+        <field name="name">Sale Layout Templates - AO (quadro alto)</field>
         <field name="default" eval="False"/>
         <field name="format">A4</field>
         <field name="orientation">Portrait</field>
         <field name="margin_top">8</field>
-        <field name="margin_bottom">8</field>
+        <field name="margin_bottom">90</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="paperformat_sale_layout_int" model="report.paperformat">
+        <field name="name">Sale Layout Templates - INT (quadro baixo)</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">8</field>
+        <field name="margin_bottom">70</field>
         <field name="margin_left">7</field>
         <field name="margin_right">7</field>
         <field name="header_line" eval="False"/>
@@ -22,7 +36,7 @@
         <field name="report_name">sale_layout_templates.layout_ft_nc_ao2</field>
         <field name="report_file">sale_layout_templates.layout_ft_nc_ao2</field>
         <field name="print_report_name">'Fatura - %s' % object.name</field>
-        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_ao"/>
         <field name="binding_model_id" ref="sale.model_sale_order"/>
         <field name="binding_type">report</field>
     </record>
@@ -33,7 +47,7 @@
         <field name="report_name">sale_layout_templates.layout_ft_nc_in</field>
         <field name="report_file">sale_layout_templates.layout_ft_nc_in</field>
         <field name="print_report_name">'Fatura - %s' % object.name</field>
-        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_int"/>
         <field name="binding_model_id" ref="sale.model_sale_order"/>
         <field name="binding_type">report</field>
     </record>
@@ -44,7 +58,7 @@
         <field name="report_name">sale_layout_templates.layout_ft_nc_ao2_pro_forma</field>
         <field name="report_file">sale_layout_templates.layout_ft_nc_ao2_pro_forma</field>
         <field name="print_report_name">'Proforma - %s' % object.name</field>
-        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_ao"/>
         <field name="binding_model_id" ref="sale.model_sale_order"/>
         <field name="binding_type">report</field>
         <field name="groups_id" eval="[(4, ref('sale.group_proforma_sales'))]"/>
@@ -56,7 +70,7 @@
         <field name="report_name">sale_layout_templates.layout_ft_nc_in_proforma</field>
         <field name="report_file">sale_layout_templates.layout_ft_nc_in_proforma</field>
         <field name="print_report_name">'Proforma - %s' % object.name</field>
-        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_int"/>
         <field name="binding_model_id" ref="sale.model_sale_order"/>
         <field name="binding_type">report</field>
         <field name="groups_id" eval="[(4, ref('sale.group_proforma_sales'))]"/>
@@ -69,7 +83,7 @@
         <field name="report_name">sale_layout_templates.layout_ft_ao2_invoice</field>
         <field name="report_file">sale_layout_templates.layout_ft_ao2_invoice</field>
         <field name="print_report_name">'Fatura - %s' % object.name</field>
-        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_ao"/>
         <field name="binding_model_id" ref="account.model_account_move"/>
         <field name="binding_type">report</field>
     </record>
@@ -81,7 +95,7 @@
         <field name="report_name">sale_layout_templates.layout_ft_in_invoice</field>
         <field name="report_file">sale_layout_templates.layout_ft_in_invoice</field>
         <field name="print_report_name">'Invoice - %s' % object.name</field>
-        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_custom"/>
+        <field name="paperformat_id" ref="sale_layout_templates.paperformat_sale_layout_int"/>
         <field name="binding_model_id" ref="account.model_account_move"/>
         <field name="binding_type">report</field>
     </record>
