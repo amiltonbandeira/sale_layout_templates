@@ -148,9 +148,15 @@
                 </thead>
                 <tbody class="sale_tbody">
                     <t t-foreach="lines_to_report" t-as="line">
-                        <tr t-att-class="'fw-bold o_line_section' if line.display_type == 'line_section' else 'fst-italic o_line_note' if line.display_type == 'line_note' else ''">
-                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;"><t t-out="line.product_id.default_code or ''"/></td>
-                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;">
+                        <tr t-if="line.display_type == 'line_section'">
+                            <td colspan="9" style="background-color:#f5f5f5;font-weight:bold;border-bottom:1px solid #e0e0e0;padding:4px 3px;font-size:8pt;"><t t-out="line.name"/></td>
+                        </tr>
+                        <tr t-elif="line.display_type == 'line_note'">
+                            <td colspan="9" style="font-style:italic;color:#555;border-bottom:1px solid #e0e0e0;padding:4px 3px;font-size:8pt;"><t t-out="line.name"/></td>
+                        </tr>
+                        <tr t-else="">
+                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:normal;word-break:break-word;"><t t-out="line.product_id.default_code or ''"/></td>
+                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:normal;word-break:break-word;">
                                 <t t-out="line.product_id.name or line.name or ''"/>
                             </td>
                             <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"></td>
@@ -168,6 +174,18 @@
         </div>
 
         <div class="footer">
+
+                <div id="transport-summary" class="table-borderless border-0" style="display:none; margin-top:240px; width:100%;">
+                    <div class="d-flex justify-content-between align-items-center" style="font-size:10px;margin-top:55px;padding-top:6px; border-top:1px solid #e0e0e0;">
+                            <div>
+                                Processado por programa validado nº. XXXXXXXXXXXXXX &#8212; <t t-out="doc.name"/>
+                            </div>
+                            <div>
+                                Página <span class="page"/> de <span class="topage"/>
+                            </div>
+                        </div>
+                </div>
+
 
                 <div  id="last-page-summary" class="table-borderless border-0" style="display:none;margin-bottom:8px;">
 
@@ -280,30 +298,41 @@
                             </td>
                         </tr>
                     </table>
+
+                <div class="d-flex justify-content-between align-items-center" style="font-size:10px;margin-top:15px;padding-top:6px;border-top:1px solid #e0e0e0;">
+                    <div>
+                        Processado por programa validado nº. XXXXXXXXXXXXXX &#8212; <t t-out="doc.name"/>
+                    </div>
+                    <div>
+                        Página <span class="page"/> de <span class="topage"/>
+                    </div>
+                </div>
                </div>
 
-            <div class="d-flex justify-content-between align-items-center" style="font-size:10px;margin-top:15px;padding-top:6px;border-top:1px solid #e0e0e0;">
-                <div>
-                    Processado por programa validado nº. XXXXXXXXXXXXXX
-                </div>
-                <div>
-                    Página <span class="page"/> de <span class="topage"/>
-                </div>
-            </div>
             <script type="text/javascript">
-                function amiRevealLastPageSummaryInvoice() {
+                function amiRevealFooterElements() {
                     var vars = {};
                     var q = location.search.substring(1).split('&amp;');
                     for (var i = 0; i &lt; q.length; i++) {
                         var kv = q[i].split('=', 2);
                         if (kv[0]) { vars[kv[0]] = decodeURIComponent(kv[1] || ''); }
                     }
-                    if (vars.page &amp;&amp; vars.topage &amp;&amp; vars.page === vars.topage) {
-                        var el = document.getElementById('last-page-summary');
-                        if (el) { el.style.display = 'block'; }
+                    if (vars.page &amp;&amp; vars.topage) {
+                        var page = parseInt(vars.page, 10);
+                        var topage = parseInt(vars.topage, 10);
+                        var lastSummary = document.getElementById('last-page-summary');
+                        var transportSummary = document.getElementById('transport-summary');
+
+                        if (page === topage) {
+                            if (lastSummary) { lastSummary.style.display = 'block'; }
+                            if (transportSummary) { transportSummary.style.display = 'none'; }
+                        } else {
+                            if (lastSummary) { lastSummary.style.display = 'none'; }
+                            if (transportSummary) { transportSummary.style.display = 'block'; }
+                        }
                     }
                 }
-                amiRevealLastPageSummaryInvoice();
+                amiRevealFooterElements();
             </script>
         </div>
 

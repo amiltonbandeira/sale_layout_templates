@@ -72,9 +72,7 @@
 
         <div style="font-size:8pt;margin:5px 0;">Original</div>
 
-
         <div class="page">
-
             <t t-set="is_proforma" t-value="env.context.get('proforma', False) or is_pro_forma"/>
 
             <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
@@ -173,16 +171,18 @@
                     </tr>
                 </thead>
                 <tbody class="sale_tbody">
-
-                    <t t-set="current_subtotal" t-value="0"/>
-
+                    <t t-set="running_subtotal" t-value="0.0"/>
                     <t t-foreach="lines_to_report" t-as="line">
-
-                        <t t-set="current_subtotal" t-value="current_subtotal + line.price_subtotal"/>
-
-                        <tr t-att-class="'fw-bold o_line_section' if ( line.display_type == 'line_section' or line.product_type == 'combo' ) else 'fst-italic o_line_note' if line.display_type == 'line_note' else ''">
-                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;"><t t-out="line.product_id.default_code or ''"/></td>
-                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;">
+                        <t t-set="running_subtotal" t-value="running_subtotal + line.price_subtotal"/>
+                        <tr t-if="line.display_type == 'line_section' or line.product_type == 'combo'">
+                            <td colspan="9" style="background-color:#f5f5f5;font-weight:bold;border-bottom:1px solid #e0e0e0;padding:4px 3px;font-size:8pt;"><t t-out="line.name"/></td>
+                        </tr>
+                        <tr t-elif="line.display_type == 'line_note'">
+                            <td colspan="9" style="font-style:italic;color:#555;border-bottom:1px solid #e0e0e0;padding:4px 3px;font-size:8pt;"><t t-out="line.name"/></td>
+                        </tr>
+                        <tr t-else="">
+                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:normal;word-break:break-word;"><t t-out="line.product_id.default_code or ''"/></td>
+                            <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;white-space:normal;word-break:break-word;">
                                 <t t-out="line.product_id.product_tmpl_id.name or line.product_id.name or line.name or ''"/>
                             </td>
                             <td style="border-bottom:1px solid #e0e0e0;padding:4px 3px;vertical-align:middle;font-size:8pt;"></td>
@@ -198,14 +198,22 @@
                     </t>
                 </tbody>
             </table>
-
-
         </div>
 
         <div class="footer" style="font-size:10px;padding-top:6px;">
 
-                <div  id="last-page-summary" class="table-borderless border-0" style="display:none;margin-bottom:8px;">
+                <div id="transport-summary" class="table-borderless border-0" style="display:none; margin-top:240px; width:100%;">
+                    <div class="d-flex justify-content-between align-items-center" style="font-size:10px;margin-top:55px;padding-top:6px; border-top:1px solid #e0e0e0;">
+                            <div>
+                                Processado por programa validado nº. XXXXXXXXXXXXXX &#8212; <t t-out="doc.name"/>
+                            </div>
+                            <div>
+                                Página <span class="page"/> de <span class="topage"/>
+                            </div>
+                        </div>
+                </div>
 
+                <div id="last-page-summary" class="table-borderless border-0" style="display:none;margin-bottom:8px;">
                     <div style="font-size:7.5pt;color:#444;margin:0 0 8px 0;line-height:1.3;">
                         No caso de transferência bancária, a empresa emissora do documento reserva-se no direito de confirmar o pagamento na conta bancária antes de qualquer alocação de material.
                     </div>
@@ -315,30 +323,42 @@
                             </td>
                         </tr>
                     </table>
+
+                    <div class="d-flex justify-content-between align-items-center" style="font-size:10px;margin-top:15px;padding-top:6px; border-top:1px solid #e0e0e0;">
+                            <div>
+                                Processado por programa validado nº. XXXXXXXXXXXXXX &#8212; <t t-out="doc.name"/>
+                            </div>
+                            <div>
+                                Página <span class="page"/> de <span class="topage"/>
+                            </div>
+                        </div>
                </div>
 
-            <div class="d-flex justify-content-between align-items-center" style="font-size:10px;margin-top:15px;padding-top:6px; border-top:1px solid #e0e0e0;">
-                <div>
-                    Processado por programa validado nº. XXXXXXXXXXXXXX
-                </div>
-                <div>
-                    Página <span class="page"/> de <span class="topage"/>
-                </div>
-            </div>
+
             <script type="text/javascript">
-                function amiRevealLastPageSummary() {
+                function amiRevealFooterElements() {
                     var vars = {};
                     var q = location.search.substring(1).split('&amp;');
                     for (var i = 0; i &lt; q.length; i++) {
                         var kv = q[i].split('=', 2);
                         if (kv[0]) { vars[kv[0]] = decodeURIComponent(kv[1] || ''); }
                     }
-                    if (vars.page &amp;&amp; vars.topage &amp;&amp; vars.page === vars.topage) {
-                        var el = document.getElementById('last-page-summary');
-                        if (el) { el.style.display = 'block'; }
+                    if (vars.page &amp;&amp; vars.topage) {
+                        var page = parseInt(vars.page, 10);
+                        var topage = parseInt(vars.topage, 10);
+                        var lastSummary = document.getElementById('last-page-summary');
+                        var transportSummary = document.getElementById('transport-summary');
+
+                        if (page === topage) {
+                            if (lastSummary) { lastSummary.style.display = 'block'; }
+                            if (transportSummary) { transportSummary.style.display = 'none'; }
+                        } else {
+                            if (lastSummary) { lastSummary.style.display = 'none'; }
+                            if (transportSummary) { transportSummary.style.display = 'block'; }
+                        }
                     }
                 }
-                amiRevealLastPageSummary();
+                amiRevealFooterElements();
             </script>
         </div>
 
@@ -367,7 +387,5 @@
         </t>
     </t>
 </template>
-
-
 
 </odoo>
